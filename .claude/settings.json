@@ -1,8 +1,7 @@
 {
   "enabledPlugins": {
     "claude-base@claussens": true,
-    "nutrition@claussens": true,
-    "swift-lsp@claude-plugins-official": true
+    "nutrition@claussens": true
   },
   "disableClaudeAiConnectors": true
 }
