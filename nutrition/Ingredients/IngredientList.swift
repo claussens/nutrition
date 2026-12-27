@@ -244,7 +244,7 @@ struct IngredientList: View {
 
     private func defaultVariant(forFood food: String) -> String {
         foodMgr.getByName(name: food)?.currentIngredientName
-            ?? ingredientMgr.getAll().first { $0.foodName == food }?.name
+            ?? ingredientMgr.members(ofFood: food).first?.name
             ?? food
     }
 
@@ -436,7 +436,7 @@ struct IngredientList: View {
         if prepMode == .ingredient { return ingredient.foodActive }
         if ingredient.foodName.isEmpty { return ingredient.foodActive }
         // Collapsed Food row: active if ANY member is foodActive.
-        return ingredientMgr.getAll().contains {
+        return ingredientMgr.ingredients.contains {
             $0.foodName == ingredient.foodName && $0.foodActive
         }
     }

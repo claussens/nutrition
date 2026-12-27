@@ -10,12 +10,11 @@ struct HistoryView: View {
     @EnvironmentObject var dayLogMgr: DayLogMgr
     @EnvironmentObject var profileMgr: ProfileMgr
 
-    // Only the active profile's days — charts, trends, and the
-    // list all derive from this filtered set.
-    private var sortedLogs: [DayLog] {
-        dayLogMgr.logs
-          .filter { $0.profileId == profileMgr.activeProfileId }
-          .sorted { $0.date > $1.date }
+    // Only the active profile's days, newest first (DayLogMgr keeps
+    // `logs` in that order) — charts, trends, and the list all derive
+    // from this filtered set.
+    private var profileLogs: [DayLog] {
+        dayLogMgr.logs.filter { $0.profileId == profileMgr.activeProfileId }
     }
 
     private func dateLabel(_ date: Date) -> String {
@@ -26,31 +25,32 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        Group {
-            if sortedLogs.isEmpty {
+        let logs = profileLogs
+        return Group {
+            if logs.isEmpty {
                 emptyState
             } else {
                 List {
                     Section {
-                        TrendCharts(logs: sortedLogs)
+                        TrendCharts(logs: logs)
                     } header: {
                         Text("Charts")
                     }
 
                     Section {
-                        TrendSummary(logs: sortedLogs)
+                        TrendSummary(logs: logs)
                     } header: {
                         Text("Trends")
                     }
 
                     Section {
-                        ForEach(sortedLogs) { log in
+                        ForEach(logs) { log in
                             NavigationLink(destination: DayLogDetail(log: log)) {
                                 DayLogRow(log: log, dateLabel: dateLabel(log.date))
                             }
                         }
                     } header: {
-                        Text("Logged Days (\(sortedLogs.count))")
+                        Text("Logged Days (\(logs.count))")
                     } footer: {
                         Text("Tap a day for its full snapshot — every entry, all vitamins & minerals, and body params.")
                           .font(.caption2)

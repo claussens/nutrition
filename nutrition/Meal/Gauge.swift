@@ -155,7 +155,7 @@ struct Gauge: View {
               .frame(width: side, height: side)
 
             Group {
-                Text(format(actual, actualPrecision, useGrouping: !showGoalDelta))
+                Text(decimalString(actual, precision: actualPrecision, grouping: !showGoalDelta))
                   .foregroundColor(progressColor)
                   .font(.system(size: actualFontSize))
                   .bold()
@@ -196,12 +196,12 @@ struct Gauge: View {
                         Text("\(pct)%")
                           .bold()
                           .foregroundColor(progressColor)
-                        Text(" / \(format(goal, goalPrecision, useGrouping: !showGoalDelta))")
+                        Text(" / \(decimalString(goal, precision: goalPrecision, grouping: !showGoalDelta))")
                           .bold()
                           .foregroundColor(annotationFontColor)
                         if showGoalDelta {
                             let delta = (goal - actual).rounded()
-                            Text(" (\(format(delta, 0, useGrouping: false)))")
+                            Text(" (\(decimalString(delta, precision: 0, grouping: false)))")
                               .bold()
                               .foregroundColor(annotationFontColor)
                         }
@@ -213,7 +213,7 @@ struct Gauge: View {
                         let pct2 = Int((actual / secondaryGoal * 100).rounded())
                         let delta2 = (secondaryGoal - actual).rounded()
                         HStack(spacing: 0) {
-                            Text("\(pct2)% / \(format(secondaryGoal, 0, useGrouping: !showGoalDelta)) (\(format(delta2, 0, useGrouping: false)))")
+                            Text("\(pct2)% / \(decimalString(secondaryGoal, precision: 0, grouping: !showGoalDelta)) (\(decimalString(delta2, precision: 0, grouping: false)))")
                               .foregroundColor(annotationFontColor)
                         }
                           .font(.system(size: goalFontSize * 0.85))
@@ -227,16 +227,6 @@ struct Gauge: View {
                   .offset(y: side / 2 + side * 0.02 + 4 + secondaryShift)
             }
         }.frame(width: side * 1.25)
-    }
-
-    func format(_ f: Double, _ precision: Int, useGrouping: Bool = true) -> String {
-        let formatter = NumberFormatter()
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = precision
-        formatter.roundingMode = .halfEven
-        formatter.numberStyle = .decimal
-        formatter.usesGroupingSeparator = useGrouping
-        return formatter.string(for: f) ?? ""
     }
 
     func getProgressColor() -> Color {

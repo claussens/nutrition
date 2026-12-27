@@ -65,6 +65,13 @@ class IngredientMgr: ObservableObject {
     }
 
 
+    // The variants of one Food, by name. Filters before sorting: list
+    // rows ask for this on every render.
+    func members(ofFood foodName: String) -> [Ingredient] {
+        ingredients.filter { $0.foodName == foodName }.sorted { $0.name < $1.name }
+    }
+
+
     func getByName(name: String) -> Ingredient? {
         if let index = ingredients.firstIndex(where: { $0.name == name }) {
             return ingredients[index]

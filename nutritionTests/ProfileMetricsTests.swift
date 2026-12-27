@@ -59,6 +59,14 @@ final class ProfileMetricsTests: XCTestCase {
 
     // ---- Schofield (age-banded) BMR ----
 
+    func testDecimalFormatting() {
+        XCTAssertEqual(1234.5.formattedString(0), "1,234")        // half-even
+        XCTAssertEqual(1235.5.formattedString(0), "1,236")
+        XCTAssertEqual(2.0.formattedString(1), "2")
+        XCTAssertEqual(0.126.formattedString(2), "0.13")
+        XCTAssertEqual(decimalString(-1234, precision: 0, grouping: false), "-1234")
+    }
+
     func testDefaultEquationIsMifflin() {
         XCTAssertEqual(Fixtures.ketoProfile(bodyMass: 220, gender: .male, ageYears: 40).bmrEquation, .mifflinStJeor)
     }

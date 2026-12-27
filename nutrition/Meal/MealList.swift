@@ -123,9 +123,7 @@ struct MealList: View {
                   compositeName: mi.name,
                   parts: mi.compositeParts,
                   variants: { food in
-                      ingredientMgr.getAll()
-                        .filter { $0.foodName == food }
-                        .map { $0.name }.sorted()
+                      ingredientMgr.members(ofFood: food).map { $0.name }
                   }
               ) { updated in
                   mealIngredientMgr.setCompositeParts(id: mi.id, parts: updated)
@@ -270,7 +268,6 @@ struct MealList: View {
                       }
                   }
             }
-              .onDelete(perform: deleteAction)
               .border(Color.theme.green, width: 0)
               // Compressed vertical insets — fits more ingredients per
               // screen without shrinking the content fonts themselves.
@@ -431,23 +428,17 @@ struct MealList: View {
     // exactly the rows present; the only view filter is the
     // supplement hide/show toggle.
     func displayedMealIngredients() -> [MealIngredient] {
-        let base = mealIngredientMgr.mealIngredients
-        let visible = base.filter { showSupplements || !$0.isSupplement }
+        let visible = mealIngredientMgr.mealIngredients.filter { showSupplements || !$0.isSupplement }
         // Ordered PURELY by each row's Food position in the Food.swift
         // seed array (the user's salad-building order). Category
         // grouping is intentionally ignored on the meal page. The
         // Food-Type placeholder is forced strictly last; ties (e.g.
-        // duplicate rows of the same Food) keep insertion order.
-        let pos = Dictionary(
-            mealIngredientMgr.mealIngredients.enumerated().map { ($1.id, $0) },
-            uniquingKeysWith: { a, _ in a })
-        return visible.sorted {
-            if $0.isFoodTypeSlot != $1.isFoodTypeSlot { return !$0.isFoodTypeSlot }
-            let s0 = mealRowSeedOrder($0)
-            let s1 = mealRowSeedOrder($1)
-            if s0 != s1 { return s0 < s1 }
-            return (pos[$0.id] ?? 0) < (pos[$1.id] ?? 0)
+        // duplicate rows of the same Food) keep insertion order. The
+        // order is looked up once per row, not once per comparison.
+        let keyed = visible.enumerated().map { index, mi in
+            (key: (mi.isFoodTypeSlot ? 1 : 0, mealRowSeedOrder(mi), index), row: mi)
         }
+        return keyed.sorted { $0.key < $1.key }.map { $0.row }
     }
 
 
@@ -472,11 +463,6 @@ struct MealList: View {
             return adjustmentMgr.adjustments.contains { $0.name == mi.name }
         }
         return false
-    }
-
-
-    func deleteAction(indexSet: IndexSet) {
-        mealIngredientMgr.deleteSet(indexSet: indexSet)
     }
 
 
@@ -566,14 +552,6 @@ struct MealList: View {
         MealResolver(ingredientMgr: ingredientMgr, foodMgr: foodMgr, profile: profileMgr.profile)
     }
 
-    func currentName(_ mi: MealIngredient) -> String {
-        resolver.currentName(mi)
-    }
-
-    func currentName(forFoodName foodOrName: String) -> String {
-        resolver.currentName(forFoodName: foodOrName)
-    }
-
     func resolvedIngredient(_ mi: MealIngredient) -> Ingredient? {
         resolver.resolvedIngredient(mi)
     }
@@ -598,7 +576,7 @@ struct MealList: View {
 
     // Members of the group a meal row represents (for the picker).
     func groupMembers(_ mi: MealIngredient) -> [Ingredient] {
-        ingredientMgr.getAll().filter { $0.foodName == mi.name }
+        ingredientMgr.members(ofFood: mi.name)
     }
 
 
@@ -645,23 +623,8 @@ struct MealList: View {
     // regenerates the meal. The placeholder only comes back on
     // Reset Meal (it's seeded in resetMealIngredients()).
     func replacePlaceholder(_ mi: MealIngredient, withFood foodName: String) {
-        if let existing = mealIngredientMgr.mealIngredients.first(where: { $0.id == mi.id }) {
-            mealIngredientMgr.delete(existing)
-        }
-        guard let food = foodMgr.getByName(name: foodName) else {
-            generateMeal()
-            return
-        }
-        // Mirror IngredientList.promote's grouped-Food branch: start
-        // the amount from the Food's current ingredient's effective
-        // preset (ingredient override wins, else Food-level default).
-        let member = food.currentIngredientName
-        let amount = ingredientMgr.getByName(name: member)
-            .map { foodMgr.effectiveDefaultAmount(for: $0, profile: profileMgr.profile) } ?? 0
-        mealIngredientMgr.create(name: food.name,
-                                 amount: amount,
-                                 isSupplement: food.type == .supplement)
-        generateMeal()
+        mealIngredientMgr.delete(mi)
+        addFoodToMeal(foodName)
     }
 
 
@@ -673,12 +636,8 @@ struct MealList: View {
     // instead). Presented in the normal Food sort order.
     func addableActiveFoods() -> [Food] {
         let inMeal = Set(mealIngredientMgr.mealIngredients.map { $0.name })
-        return foodMgr.foodsSorted.filter { food in
-            if inMeal.contains(food.name) { return false }
-            return ingredientMgr.getAll().contains {
-                $0.foodName == food.name && $0.foodActive
-            }
-        }
+        let active = Set(ingredientMgr.ingredients.filter { $0.foodActive }.map { $0.foodName })
+        return foodMgr.foodsSorted.filter { !inMeal.contains($0.name) && active.contains($0.name) }
     }
 
 

@@ -687,7 +687,7 @@ struct MealResolver {
             return ing
         }
         // Last-ditch: any surviving member of the Food.
-        return ingredientMgr.getAll().first { $0.foodName == mi.name }
+        return ingredientMgr.members(ofFood: mi.name).first
     }
 }
 
