@@ -207,11 +207,15 @@ class MealIngredientMgr: ObservableObject {
     }
 
 
-    // Set a meal row's amount directly (used when switching Food
+    // Rebase a meal row on a new amount (used when switching Food
     // variants so the row adopts the new variant's defaultAmount).
+    // originalAmount moves too: it is what every undo returns to, so
+    // leaving it behind reverts an auto-adjusted row to the previous
+    // variant's amount on the next generateMeal.
     func setAmount(id: String, amount: Double) {
         if let index = mealIngredients.firstIndex(where: { $0.id == id }) {
             mealIngredients[index].amount = amount
+            mealIngredients[index].originalAmount = amount
         }
     }
 

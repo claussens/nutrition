@@ -416,4 +416,37 @@ final class MealPlannerTests: XCTestCase {
         XCTAssertEqual(env.macrosMgr.macros.calories, 180, accuracy: 0.0001)
         XCTAssertEqual(env.macrosMgr.macros.protein, 16, accuracy: 0.0001)
     }
+
+    func testSwitchedVariantAmountSurvivesRegeneration() {
+        // Switching a row's variant rebases it on the new amount. The
+        // undo inside the next generateMeal must return to that amount,
+        // not to the one the row was seeded with.
+        let env = SolverEnv(
+            ingredients: [Fixtures.ingredient(name: "Cheese A", food: "Cheese", protein: 10)],
+            foods: [Fixtures.food("Cheese", current: "Cheese A")],
+            adjustments: [Adjustment(name: "Cheese", amount: 1, constraints: true, maximum: 4)])
+        env.mealIngredientMgr.create(name: "Cheese", amount: 1)
+        env.mealIngredientMgr.setAmount(id: env.row("Cheese")!.id, amount: 3.5)
+        env.generate()
+        XCTAssertEqual(env.row("Cheese")!.amount, 3.5)
+
+        env.adjustmentMgr.adjustments[0].maximum = 4.5
+        env.generate()
+        XCTAssertEqual(env.row("Cheese")!.amount, 4.5)
+        env.generate()
+        XCTAssertEqual(env.row("Cheese")!.amount, 4.5)
+    }
+
+    func testRowWithStaleFoodDefaultCountsItsSurvivingVariant() {
+        // V&M and cost already fall back to a surviving member of the
+        // Food; the macros must count the same variant.
+        let env = SolverEnv(
+            ingredients: [Fixtures.ingredient(name: "Eggs B", food: "Eggs", calories: 90, protein: 8)],
+            foods: [Fixtures.food("Eggs", current: "Eggs Deleted")])
+        env.mealIngredientMgr.create(name: "Eggs", amount: 2)
+        env.generate()
+
+        XCTAssertEqual(env.macrosMgr.macros.calories, 180, accuracy: 0.0001)
+        XCTAssertEqual(env.row("Eggs")!.protein, 16, accuracy: 0.0001)
+    }
 }

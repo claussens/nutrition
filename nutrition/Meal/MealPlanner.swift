@@ -205,9 +205,8 @@ struct MealPlanner {
         // resolves (e.g. an adjustment left over for a removed base
         // entry), the adjustment simply can't be applied — skip it
         // instead of force-unwrapping into a crash.
-        let resolvedName = mealIngredient.map { resolver.currentName($0) }
-            ?? resolver.currentName(forFoodName: adjustment.name)
-        guard let ingredient = ingredientMgr.getByName(name: resolvedName) else {
+        guard let ingredient = resolver.resolvedIngredient(
+            mealIngredient ?? MealIngredient(name: adjustment.name, amount: 0)) else {
             return false
         }
         let servings = ingredient.servingSize > 0
@@ -306,7 +305,7 @@ struct MealPlanner {
         // For a GROUP row the meal ingredient is stored under the
         // group name; nutrition must come from THIS row's selected
         // member (currentName(mi) is row-aware).
-        guard let ingredient = ingredientMgr.getByName(name: resolver.currentName(mi)) else {
+        guard let ingredient = resolver.resolvedIngredient(mi) else {
             // Group member deleted / unresolved — contribute nothing
             // rather than crashing on a force-unwrap.
             return
