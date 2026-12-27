@@ -1,13 +1,12 @@
 import Foundation
-import Yams
 
 // ============================================================================
 // ConfigSync — GitHub-backed config refresh
 // ============================================================================
 //
 // Pulls the five YAML files that make up the app's data set from the
-// `nutrition-config` GitHub repo, parses them with Yams, validates referential
-// integrity in Swift (mirroring the plugin's validate.py), and — only if
+// `nutrition-config` GitHub repo, parses them (ConfigStore.parse), validates
+// referential integrity in Swift (mirroring the plugin's validate.py), and — only if
 // everything succeeds — atomically applies the new data via ConfigStore.
 //
 // The import is ALL-OR-NOTHING: a single bad reference anywhere aborts the whole
@@ -17,9 +16,7 @@ import Yams
 // We cache the last-applied sha per file. If all five shas match the cache, the
 // refresh short-circuits to `.upToDate` and never touches ConfigStore.
 //
-// Dependencies: Foundation, Yams. The GitHub PAT lives in the Keychain
-// (KeychainStore). The data sink (ConfigStore) is built by the orchestrator and
-// is only referenced here.
+// The GitHub PAT lives in the Keychain (KeychainStore).
 
 // ----------------------------------------------------------------------------
 // Errors
@@ -125,7 +122,12 @@ enum ConfigSync {
         }
 
         // 4. Parse each YAML payload into its wire type. Parse errors name the file.
-        let data = try parse(fetched: fetched)
+        let data: ConfigData
+        do {
+            data = try ConfigStore.shared.parse(fetched.mapValues { $0.text })
+        } catch ConfigStoreError.parse(let file, let underlying) {
+            throw ConfigSyncError.parse(file: file, underlying)
+        }
 
         // 5. Referential-integrity validation (all violations collected).
         let violations = validate(data)
@@ -287,50 +289,6 @@ enum ConfigSync {
                              .replacingOccurrences(of: "\r", with: "")
         guard let data = Data(base64Encoded: cleaned) else { return nil }
         return String(data: data, encoding: .utf8)
-    }
-
-    // ------------------------------------------------------------------------
-    // Parsing
-    // ------------------------------------------------------------------------
-
-    /// Decode each YAML payload into its wire type, assembling a ConfigData.
-    /// Each decode is wrapped so a failure names the offending file.
-    private static func parse(fetched: [String: FetchedFile]) throws -> ConfigData {
-        let decoder = YAMLDecoder()
-
-        func text(_ name: String) throws -> String {
-            guard let file = fetched[name] else {
-                throw ConfigSyncError.notFound(file: name)
-            }
-            return file.text
-        }
-
-        func decode<T: Decodable>(_ type: T.Type, _ name: String) throws -> T {
-            do {
-                return try decoder.decode(T.self, from: try text(name))
-            } catch let e as ConfigSyncError {
-                throw e
-            } catch {
-                throw ConfigSyncError.parse(file: name, error)
-            }
-        }
-
-        // food.yaml / ingredients.yaml are top-level arrays.
-        let foods       = try decode([ConfigFood].self, files.food)
-        let ingredients = try decode([ConfigIngredient].self, files.ingredients)
-        // meals.yaml / supplements.yaml are top-level maps (profile slug -> rows).
-        let meals       = try decode([String: [ConfigMealRow]].self, files.meals)
-        let supplements = try decode([String: [ConfigSupplement]].self, files.supplements)
-        // rda.yaml is a top-level map (nutrient key -> thresholds).
-        let rda         = try decode([String: ConfigRDA].self, files.rda)
-
-        return ConfigData(
-            foods: foods,
-            ingredients: ingredients,
-            meals: meals,
-            supplements: supplements,
-            rda: rda
-        )
     }
 
     // ------------------------------------------------------------------------

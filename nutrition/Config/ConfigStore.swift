@@ -184,8 +184,8 @@ final class ConfigStore: ObservableObject {
     }
 
     /// Parse the five raw YAML strings into a `ConfigData`. Decode failures name
-    /// the offending file.
-    private func parse(_ texts: [String: String]) throws -> ConfigData {
+    /// the offending file. ConfigSync parses a fetched set through this too.
+    func parse(_ texts: [String: String]) throws -> ConfigData {
         let decoder = YAMLDecoder()
 
         func decode<T: Decodable>(_ type: T.Type, _ name: String) throws -> T {
