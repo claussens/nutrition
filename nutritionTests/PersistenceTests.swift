@@ -63,6 +63,22 @@ final class PersistenceTests: XCTestCase {
         XCTAssertTrue(FoodCompositeMgr(profileId: pid).composites.isEmpty)
     }
 
+    func testHealthSampleLandsOnTheProfileItWasRequestedFor() {
+        // The query answers later; the user may have switched meanwhile.
+        let mgr = ProfileMgr()
+        let saved = (mgr.profiles, mgr.activeProfileId)
+        defer { (mgr.profiles, mgr.activeProfileId) = saved }
+        let asked = Fixtures.ketoProfile(bodyMass: 200)
+        let active = Fixtures.ketoProfile(bodyMass: 100)
+        mgr.profiles = [asked, active]
+        mgr.activeProfileId = active.id
+
+        XCTAssertTrue(mgr.set(\.bodyMass, to: 190, profileId: asked.id))
+        XCTAssertEqual(mgr.profiles.map { $0.bodyMass }, [190, 100])
+        XCTAssertFalse(mgr.set(\.bodyMass, to: 190, profileId: asked.id), "an unchanged value is not a change")
+        XCTAssertFalse(mgr.set(\.bodyMass, to: 1, profileId: "gone"))
+    }
+
     func testMoveAndDeleteFollowTheVisibleRules() {
         let env = SolverEnv(adjustments: [
             Adjustment(name: "Hidden", amount: 1, active: false),

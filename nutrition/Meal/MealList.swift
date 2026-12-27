@@ -506,8 +506,8 @@ struct MealList: View {
     // Pull the latest body weight and body fat percentage from Health
     // into the profile. Runs on appear and on pull-to-refresh only —
     // it used to run inside generateMeal, so every stepper tap fired
-    // three HealthKit queries. A changed value writes the profile,
-    // which re-renders the page with the new goals.
+    // three HealthKit queries. A changed value moves the macro goals,
+    // so the meal is regenerated against them.
     func refreshFromHealthKit() {
         let profile = profileMgr.profile
         guard profile.bodyMassFromHealthKit || profile.bodyFatPercentageFromHealthKit else { return }
@@ -517,18 +517,22 @@ struct MealList: View {
                 return
             }
             if profile.bodyMassFromHealthKit {
-                getBodyMass()
+                refresh(\.bodyMass, from: .bodyMass, unit: .pound(), profileId: profile.id)
             }
             if profile.bodyFatPercentageFromHealthKit {
-                getBodyFatPercentage()
+                refresh(\.bodyFatPercentage, from: .bodyFatPercentage, unit: .percent(), scale: 100, profileId: profile.id)
             }
         }
     }
 
 
-    func getBodyMass() {
-        guard let sampleType = HKSampleType.quantityType(forIdentifier: .bodyMass) else {
-            print("Body Mass sample type is no longer available in HealthKit")
+    private func refresh(_ field: WritableKeyPath<Profile, Double>,
+                         from identifier: HKQuantityTypeIdentifier,
+                         unit: HKUnit,
+                         scale: Double = 1,
+                         profileId: String) {
+        guard let sampleType = HKSampleType.quantityType(forIdentifier: identifier) else {
+            print("\(identifier.rawValue) is no longer available in HealthKit")
             return
         }
 
@@ -540,33 +544,9 @@ struct MealList: View {
                 return
             }
 
-            let bodyMass = sample.quantity.doubleValue(for: HKUnit.pound())
-
-            if bodyMass != Double(profileMgr.profile.bodyMass) {
-                profileMgr.setBodyMass(bodyMass: bodyMass)
-            }
-        }
-    }
-
-
-    func getBodyFatPercentage() {
-        guard let sampleType = HKSampleType.quantityType(forIdentifier: .bodyFatPercentage) else {
-            print("Body Fat Percentage sample type is no longer available in HealthKit")
-            return
-        }
-
-        HealthStore.getMostRecentSample(sampleType: sampleType) { (sample, error) in
-            guard let sample = sample else {
-                if let error = error {
-                    print("\(error)")
-                }
-                return
-            }
-
-            let bodyFatPercentage = (sample.quantity.doubleValue(for: HKUnit.percent())) * 100
-
-            if bodyFatPercentage != Double(profileMgr.profile.bodyFatPercentage) {
-                profileMgr.setBodyFatPercentage(bodyFatPercentage: bodyFatPercentage)
+            let value = sample.quantity.doubleValue(for: unit) * scale
+            if profileMgr.set(field, to: value, profileId: profileId) {
+                generateMeal()
             }
         }
     }

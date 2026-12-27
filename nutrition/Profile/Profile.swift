@@ -235,15 +235,14 @@ class ProfileMgr: ObservableObject {
     }
 
 
-    func setBodyMass(bodyMass: Double) {
-        self.profile = profile.setBodyMass(bodyMass: bodyMass)
-        serialize()
-    }
-
-
-    func setBodyFatPercentage(bodyFatPercentage: Double) {
-        self.profile = profile.setBodyFatPercentage(bodyFatPercentage: bodyFatPercentage)
-        serialize()
+    // Store a Health sample on the profile it was requested for, which
+    // may no longer be the active one when the query answers. Returns
+    // whether the value changed; an unchanged one publishes nothing.
+    func set(_ field: WritableKeyPath<Profile, Double>, to value: Double, profileId: String) -> Bool {
+        guard let i = profiles.firstIndex(where: { $0.id == profileId }),
+              profiles[i][keyPath: field] != value else { return false }
+        profiles[i][keyPath: field] = value
+        return true
     }
 
 
@@ -473,20 +472,6 @@ struct Profile: Codable, Identifiable, Equatable {
         self.macroMode = (try? c.decode(MacroMode.self, forKey: .macroMode)) ?? .keto
         self.bmrEquation = (try? c.decode(BMREquation.self, forKey: .bmrEquation)) ?? .mifflinStJeor
         self.foodMember = (try? c.decode([String: String].self, forKey: .foodMember)) ?? [:]
-    }
-
-
-    func setBodyMass(bodyMass: Double) -> Profile {
-        var p = self
-        p.bodyMass = bodyMass
-        return p
-    }
-
-
-    func setBodyFatPercentage(bodyFatPercentage: Double) -> Profile {
-        var p = self
-        p.bodyFatPercentage = bodyFatPercentage
-        return p
     }
 
 

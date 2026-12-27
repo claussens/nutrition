@@ -10,8 +10,8 @@ struct ProfileEdit: View {
     // to profileMgr.profile — so keystrokes stay in the view and
     // nothing touches the manager (or disk) until Save. Cancel just
     // throws the draft away. The placeholder value is replaced by
-    // the real active profile in onAppear (fires on every tab
-    // selection) and whenever the active profile switches.
+    // the real active profile on first appearance, on every later
+    // selection of the tab, and whenever the active profile switches.
     @State private var draft = Profile(
         dateOfBirth: Date(), gender: .male, height: 0,
         bodyMassFromHealthKit: false, bodyMass: 0,
@@ -168,12 +168,18 @@ struct ProfileEdit: View {
         // .environment(\.defaultMinListRowHeight, 60)
         // .environment(\.defaultMinListHeaderHeight, 45)
           .padding([.leading, .trailing], -20)
-          // Snapshot the active profile into the draft whenever the
-          // page appears (TabView re-fires onAppear on each tab
-          // selection) and whenever the active profile changes
-          // (switcher picker / Add Profile) — the new profile's
-          // values replace any in-flight edits to the old one.
-          .onAppear { draft = profileMgr.profile }
+          // Snapshot the active profile into the draft when the tab is
+          // selected and whenever the active profile changes (switcher
+          // picker / Add Profile) — the new profile's values replace
+          // any in-flight edits to the old one. onAppear also fires
+          // when a pushed detail page pops, which must NOT discard the
+          // edits, so it only replaces the placeholder.
+          .onAppear {
+              if draft.id != profileMgr.activeProfileId { draft = profileMgr.profile }
+          }
+          .onChange(of: tab) { selected in
+              if selected == "Profile" { draft = profileMgr.profile }
+          }
           .onChange(of: profileMgr.activeProfileId) { _ in
               draft = profileMgr.profile
           }
