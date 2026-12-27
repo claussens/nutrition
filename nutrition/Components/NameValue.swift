@@ -8,13 +8,6 @@ protocol ValueType: Codable, Hashable, CaseIterable where AllCases: RandomAccess
 }
 
 
-//extension ValueType {
-//    func formattedString(_ max: Int = -1) -> String {
-//        return formattedString(max)
-//    }
-//}
-
-
 enum Control {
     case text
     case toggle
@@ -40,10 +33,6 @@ struct NameValue<T: ValueType>: View {
     var precision: Int
     var options: [T]
     var control: Control
-    // TODO: `validator` is currently unused — its only consumer is the
-    // commented-out checkmark/x overlay below (~lines 191-200). Kept for
-    // now because removing it would touch call sites in other files.
-    var validator: Bool
     var edit: Bool
 
     var keyboard: UIKeyboardType = .default
@@ -56,10 +45,8 @@ struct NameValue<T: ValueType>: View {
          _ value: Binding<T>,
          _ unit: Unit = Unit.gram,
          precision: Int = 0,
-         negative: Bool = false,
          options: [T] = [],
          control: Control = .text,
-         validator: Bool = true,
          edit: Bool = false) {
 
         self.name = name
@@ -70,11 +57,10 @@ struct NameValue<T: ValueType>: View {
         self.unit = (control == .text && type(of: value.wrappedValue) != String.self) ? unit : .none
         self.options = options
         self.control = control
-        self.validator = validator
         self.edit = (control == .text) ? edit : true
 
         self.valueScalerType = getValueScalerType(value.wrappedValue)
-        self.keyboard = getKeyboard(valueScalerType, negative)
+        self.keyboard = getKeyboard(valueScalerType)
 
         self.wideValue = control == .text && $value.wrappedValue.formattedString(precision).count > 7
     }
@@ -115,7 +101,6 @@ struct NameValue<T: ValueType>: View {
                                         value: _value,
                                         unit: unit,
                                         precision: precision,
-                                        validator: validator,
                                         valueScalerType: valueScalerType,
                                         keyboard: keyboard)
                               .if (!description.isEmpty) { view in
@@ -196,16 +181,6 @@ struct NameValue<T: ValueType>: View {
                                       .if (!description.isEmpty) { view in
                                           view.offset(x: -2)
                                       }
-                            // .overlay(ZStack {
-                            //     Image(systemName: "xmark")
-                            //         .foregroundColor(.red)
-                            //         .opacity(validator ? 0.0 : 0.8)
-                            //     Image(systemName: "checkmark")
-                            //         .foregroundColor(.green)
-                            //         .opacity(validator ? 0.8 : 0.0)
-                            // }                            .font(.title)
-                            //     .padding(.trailing)
-                            //          , alignment: .trailing)
                             )
                         }
                     }
@@ -240,12 +215,12 @@ struct NameValue<T: ValueType>: View {
     }
 
 
-    func getKeyboard(_ valueScalerType: ScalerType, _ negative: Bool) -> UIKeyboardType {
+    func getKeyboard(_ valueScalerType: ScalerType) -> UIKeyboardType {
         if valueScalerType == .int {
-            return negative ? .default : .numberPad
+            return .numberPad
         }
         if valueScalerType == .double {
-            return negative ? .default : .decimalPad
+            return .decimalPad
         }
         return .default
     }
@@ -262,14 +237,13 @@ struct NVTextField<T: ValueType>: View {
     @Binding var value: T
     var unit: Unit
     var precision: Int
-    var validator: Bool
     var valueScalerType: ScalerType
     var keyboard: UIKeyboardType
 
     @State var valueString: String
 
 
-    init(geo: GeometryProxy, name: String, description: String, value: Binding<T>, unit: Unit, precision: Int, validator: Bool, valueScalerType: ScalerType, keyboard: UIKeyboardType) {
+    init(geo: GeometryProxy, name: String, description: String, value: Binding<T>, unit: Unit, precision: Int, valueScalerType: ScalerType, keyboard: UIKeyboardType) {
         self.geo = geo
         self.name = name
         self.description = description
@@ -278,7 +252,6 @@ struct NVTextField<T: ValueType>: View {
         self.precision = precision
         self.keyboard = keyboard
         self.valueScalerType = valueScalerType
-        self.validator = validator
 
         self._valueString = State(initialValue: value.wrappedValue.formattedString(precision))
     }

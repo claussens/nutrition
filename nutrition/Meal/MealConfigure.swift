@@ -65,7 +65,6 @@ struct MealConfigure: View {
     func save() {
         withAnimation {
             profileMgr.profile = draft
-            profileMgr.serialize()
             presentationMode.wrappedValue.dismiss()
         }
     }

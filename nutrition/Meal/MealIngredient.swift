@@ -280,52 +280,6 @@ class MealIngredientMgr: ObservableObject {
     }
 
 
-    // Handles 3 cases (2 by automaticAdjustment() and one by create()):
-    // 1a. meal ingredient exists, not previously adjusted
-    // 1b. meal ingredient exists, previously adjusted
-    // 2.  meal ingredient does not exist
-    func automaticAdjustment(name: String, amount: Double) {
-
-        if let index = mealIngredients.firstIndex(where: { $0.name == name }) {
-            mealIngredients[index] = mealIngredients[index].automaticAdjustment(amount: amount)
-            return
-        }
-
-        // Created by the adjustment engine, so mark it Automatic with a
-        // priorState of Ingredient: undoAutoAdjustments() only visits
-        // Automatic rows and deletes those whose priorState is Ingredient,
-        // which reverses this creation.
-        create(name: name, amount: amount, adjustment: Constants.Automatic, priorState: Constants.Ingredient)
-    }
-
-
-    func undoAutoAdjustments() {
-
-        // Go through each meal ingredient that was auto adjusted
-        for mealIngredient in mealIngredients.filter({ $0.adjustment == Constants.Automatic }) {
-
-            // A meal ingredient may be in the meal adjustments list
-            // that was not initially a meal ingredient and it needed
-            // to be applied via the auto adjustment algorithm.  In
-            // that case the meal ingredient would have been created
-            // from the ingredient and activated.  In that case,
-            // delete the meal ingredient to reverse the adjustment.
-            if mealIngredient.priorState == Constants.Ingredient {
-                delete(mealIngredient)
-                continue
-            }
-
-            // SWIFT NUANCE: In order to update an object, we must
-            // create a copy of the original object, update the copy,
-            // and then replace the original object in the array with
-            // the new object.
-            if let index = mealIngredients.firstIndex(where: { $0.id == mealIngredient.id }) {
-                mealIngredients[index] = mealIngredients[index].undoAdjustment()
-            }
-        }
-    }
-
-
     // Get the meal ingredient by name
     func getByName(name: String) -> MealIngredient? {
         if let index = mealIngredients.firstIndex(where: { $0.name == name }) {
@@ -333,51 +287,6 @@ class MealIngredientMgr: ObservableObject {
         }
 
         return nil
-    }
-
-
-    // Return all the meal ingredient names
-    func getNames() -> [String] {
-        return mealIngredients.map { $0.name }
-    }
-
-
-    func update(_ mealIngredient: MealIngredient) {
-        if let index = mealIngredients.firstIndex(where: { $0.id == mealIngredient.id }) {
-            mealIngredients[index] = mealIngredient
-        }
-    }
-
-
-    // Flip the supplement flag on a meal ingredient.  When the flag
-    // is on, the row is hidden from the Meal list unless the user
-    // enables 'Show supplements' in the view-options menu.  V&M and
-    // macros aggregations still include it.
-    func toggleSupplement(_ mealIngredient: MealIngredient) -> MealIngredient? {
-        if let index = mealIngredients.firstIndex(where: { $0.id == mealIngredient.id }) {
-            mealIngredients[index] = mealIngredient.toggleSupplement()
-            return mealIngredients[index]
-        }
-        return nil
-    }
-
-
-    func setMacroActuals(id: String, calories: Double, fat: Double, fiber: Double, netcarbs: Double, protein: Double) {
-        if let index = mealIngredients.firstIndex(where: { $0.id == id }) {
-            mealIngredients[index] = mealIngredients[index].setMacroActuals(calories: calories, fat: fat, fiber: fiber, netcarbs: netcarbs, protein: protein)
-        }
-    }
-
-
-    func setMacroActualsToZero() {
-        for index in stride(from: 0, through: mealIngredients.count - 1, by: 1) {
-            mealIngredients[index] = mealIngredients[index].setMacroActualsToZero()
-        }
-    }
-
-
-    func deleteSet(indexSet: IndexSet) {
-        mealIngredients.remove(atOffsets: indexSet)
     }
 
 
@@ -525,13 +434,6 @@ struct MealIngredient: Codable, Identifiable {
     // `var c = self` and mutate only what changes, so every field
     // (selectedMemberName and any added later) is preserved without
     // having to re-list it at each call site.
-
-    func toggleSupplement() -> MealIngredient {
-        var c = self
-        c.isSupplement.toggle()
-        return c
-    }
-
 
     func setMacroActualsToZero() -> MealIngredient {
         var c = self

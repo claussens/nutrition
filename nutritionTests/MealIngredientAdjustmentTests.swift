@@ -35,26 +35,26 @@ final class MealIngredientAdjustmentTests: XCTestCase {
     }
 
     func testAutomaticAdjustmentAccumulatesAndUndoRestores() {
-        let m = mgr()
-        m.create(name: "Cheese", amount: 2)
-        m.automaticAdjustment(name: "Cheese", amount: 1)
-        m.automaticAdjustment(name: "Cheese", amount: 1)
-        XCTAssertEqual(m.mealIngredients[0].amount, 4)
-        XCTAssertEqual(m.mealIngredients[0].adjustment, Constants.Automatic)
+        let grown = MealIngredient(name: "x", amount: 2)
+            .automaticAdjustment(amount: 1).automaticAdjustment(amount: 1)
+        XCTAssertEqual(grown.amount, 4)
+        XCTAssertEqual(grown.adjustment, Constants.Automatic)
 
-        m.undoAutoAdjustments()
-        XCTAssertEqual(m.mealIngredients[0].amount, 2)
-        XCTAssertEqual(m.mealIngredients[0].adjustment, Constants.Default)
+        XCTAssertEqual(grown.undoAdjustment().amount, 2)
+        XCTAssertEqual(grown.undoAdjustment().adjustment, Constants.Default)
     }
 
     func testEngineCreatedRowIsDeletedOnUndo() {
-        let m = mgr()
-        m.automaticAdjustment(name: "Treat", amount: 3)
-        XCTAssertEqual(m.mealIngredients.count, 1)
-        XCTAssertEqual(m.mealIngredients[0].priorState, Constants.Ingredient)
+        let env = SolverEnv(
+            ingredients: [Fixtures.ingredient(name: "Treat A", food: "Treat", protein: 10)],
+            foods: [Fixtures.food("Treat", current: "Treat A")],
+            adjustments: [Adjustment(name: "Treat", amount: 3, constraints: true, maximum: 3)])
+        env.generate()
+        XCTAssertEqual(env.row("Treat")?.priorState, Constants.Ingredient)
 
-        m.undoAutoAdjustments()
-        XCTAssertTrue(m.mealIngredients.isEmpty)
+        env.adjustmentMgr.adjustments = []
+        env.generate()
+        XCTAssertTrue(env.mealIngredientMgr.mealIngredients.isEmpty)
     }
 
     func testManualAndDoneIgnoreAutomatic() {

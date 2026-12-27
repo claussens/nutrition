@@ -217,11 +217,10 @@ struct ProfileEdit: View {
 
 
     // Save = the single commit point: splice the draft into the
-    // manager (persists via ProfileMgr's didSet) and flush.
+    // manager (persists via ProfileMgr's didSet).
     func save() {
         withAnimation {
             profileMgr.profile = draft
-            profileMgr.serialize()
             tab = "Meal"
         }
     }

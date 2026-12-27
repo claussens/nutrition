@@ -63,6 +63,24 @@ final class PersistenceTests: XCTestCase {
         XCTAssertTrue(FoodCompositeMgr(profileId: pid).composites.isEmpty)
     }
 
+    func testFreshInstallPersistsItsProfiles() {
+        // The per-profile data is keyed by these ids. If the first launch
+        // did not save them, the next one would mint new ids and orphan it.
+        let d = UserDefaults.standard
+        let keys = ["profiles", "activeProfileId", "profile", "didSeedSecondaryProfile.caden",
+                    "didFixupCaden.nameAndWeight.v1", "didSetCadenSchofield.v1",
+                    "didReseedCadenStaleSeedData.v1"]
+        let saved = keys.map { ($0, d.object(forKey: $0)) }
+        defer { saved.forEach { d.set($1, forKey: $0) } }
+        keys.forEach(d.removeObject(forKey:))
+
+        let first = ProfileMgr()
+        let second = ProfileMgr()
+        XCTAssertEqual(first.profiles.map { $0.name }, ["Shane", "Caden"])
+        XCTAssertEqual(second.profiles, first.profiles)
+        XCTAssertEqual(second.activeProfileId, first.activeProfileId)
+    }
+
     func testHealthSampleLandsOnTheProfileItWasRequestedFor() {
         // The query answers later; the user may have switched meanwhile.
         let mgr = ProfileMgr()

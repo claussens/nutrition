@@ -332,10 +332,7 @@ struct MealPlanner {
 
 
     // ------------------------------------------------------------
-    // Local-copy equivalents of the MealIngredientMgr mutations the
-    // engine used to call. Same row-level semantics (the MealIngredient
-    // copy-and-mutate methods are shared); they just target the
-    // working array instead of the published one.
+    // Row mutations, on the working array rather than the published one.
     // ------------------------------------------------------------
 
     private func undoAutoAdjustments(_ state: inout GenerationState) {

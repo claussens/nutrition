@@ -3,22 +3,7 @@ import Foundation
 class MacrosMgr: ObservableObject {
 
 
-    @Published var macros: Macros
-
-
-    init() {
-        macros = Macros()
-    }
-
-
-    func setDailyMacroGoals(caloriesGoalUnadjusted: Double, caloriesGoal: Double, fatGoal: Double, fiberMinimum: Double, netCarbsMaximum: Double, proteinGoal: Double) {
-        self.macros = macros.setDailyMacroGoals(caloriesGoalUnadjusted: caloriesGoalUnadjusted, caloriesGoal: caloriesGoal, fatGoal: fatGoal, fiberMinimum: fiberMinimum, netCarbsMaximum: netCarbsMaximum, proteinGoal: proteinGoal)
-    }
-
-
-    func addMacroActuals(name: String, calories: Double, fat: Double, fiber: Double, netCarbs: Double, protein: Double) {
-        self.macros = macros.addMacroActuals(calories: calories, fat: fat, fiber: fiber, netCarbs: netCarbs, protein: protein)
-    }
+    @Published var macros = Macros()
 }
 
 

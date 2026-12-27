@@ -244,17 +244,6 @@ class ProfileMgr: ObservableObject {
         profiles[i][keyPath: field] = value
         return true
     }
-
-
-    // Force a persist now. With the single-source-of-truth model, every
-    // edit to `profile` already wrote into `profiles` (which writes JSON
-    // via its didSet) and `activeProfileId` already persisted via its
-    // didSet. This explicit flush is kept for callers that rely on it
-    // (e.g. ProfileEdit's Save) and re-stamps the active id defensively.
-    func serialize() {
-        saveProfiles()
-        UserDefaults.standard.set(activeProfileId, forKey: "activeProfileId")
-    }
 }
 
 

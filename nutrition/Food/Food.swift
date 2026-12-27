@@ -264,8 +264,6 @@ class FoodCompositeMgr: ObservableObject {
         composites.first { $0.name == name }
     }
 
-    var names: [String] { composites.map { $0.name }.sorted() }
-
     @discardableResult
     func create(name: String, components: [CompositeComponent]) -> FoodComposite {
         if let existing = getByName(name: name) { return existing }
