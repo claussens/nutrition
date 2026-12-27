@@ -73,10 +73,14 @@ parse_run_flags() {
       *)               LAUNCH_ARGS+=("$1"); shift ;;
     esac
   done
-  # Credentials also travel as launch args so the app can read either channel.
-  [ -n "$GH" ]  && LAUNCH_ARGS+=(--gh-token "$GH")
-  # …and as env, injected into the launched app via SIMCTL_CHILD_*.
-  [ -n "$GH" ]  && export SIMCTL_CHILD_GITHUB_TOKEN="$GH"
+  # Credentials travel as launch args AND as env, injected into the launched
+  # app via SIMCTL_CHILD_*, so the app can read either channel. An `if`, not
+  # `[ ... ] &&`: as the last command that returns 1 without a token, and
+  # `set -e` then ends the script before it builds.
+  if [ -n "$GH" ]; then
+    LAUNCH_ARGS+=(--gh-token "$GH")
+    export SIMCTL_CHILD_GITHUB_TOKEN="$GH"
+  fi
 }
 
 case "${1:-run}" in
@@ -93,7 +97,8 @@ case "${1:-run}" in
     id="$(boot)"
     xcrun simctl terminate "$id" "$APP_ID" 2>/dev/null || true
     xcrun simctl install "$id" "$APP"
-    xcrun simctl launch "$id" "$APP_ID" "${LAUNCH_ARGS[@]}"
+    # ${a[@]+...}: macOS bash 3.2 calls an empty array unbound under `set -u`.
+    xcrun simctl launch "$id" "$APP_ID" ${LAUNCH_ARGS[@]+"${LAUNCH_ARGS[@]}"}
     sleep 4
     xcrun simctl io "$id" screenshot /tmp/sim.png
     echo "screenshot: /tmp/sim.png ($DEVICE)"
