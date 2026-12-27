@@ -6,10 +6,8 @@ import SwiftUI
 // contributes to the meal's cost, most expensive first, so the
 // user can see what's actually driving the grocery bill.
 //
-// Cost contribution per row:
-//   costPerGram   = ingredient.totalCost / ingredient.totalGrams
-//   gramsConsumed = mealIngredient.amount × ingredient.consumptionGrams
-//   contribution  = costPerGram × gramsConsumed
+// The rows and their math come from mealCostRows (MealIngredient.swift),
+// which shares mealRowCost with the daily summary's total.
 //
 // Ingredients without pricing (totalGrams == 0) contribute 0 and
 // sort to the bottom — they're shown so the user knows they're
@@ -25,7 +23,10 @@ struct IngredientCostDetail: View {
 
 
     var body: some View {
-        let rows = sortedRows()
+        let rows = mealCostRows(mealIngredientMgr.mealIngredients,
+                                MealResolver(ingredientMgr: ingredientMgr,
+                                             foodMgr: foodMgr,
+                                             profile: profileMgr.profile))
         let total = rows.reduce(0) { $0 + $1.cost }
 
         List {
@@ -51,38 +52,6 @@ struct IngredientCostDetail: View {
                     .foregroundColor(Color.theme.blueYellow)
               }
           }
-    }
-
-
-    private func sortedRows() -> [(mealIngredient: MealIngredient, cost: Double)] {
-        // Row-aware Food→variant resolution (selected member →
-        // profile pref → Food default) — the SAME lookup the macro
-        // engine uses, so a row priced here is the row counted there.
-        let resolver = MealResolver(ingredientMgr: ingredientMgr,
-                                    foodMgr: foodMgr,
-                                    profile: profileMgr.profile)
-        let pairs: [(mealIngredient: MealIngredient, cost: Double)] =
-            mealIngredientMgr.mealIngredients
-              .filter { $0.amount > 0 }
-              .compactMap { mi in
-                // Category placeholders are not real foods — exclude.
-                if mi.isFoodTypeSlot { return nil }
-                if mi.isComposite {
-                    return (mi, compositeCost(mi, ingredientMgr, foodMgr))
-                }
-                guard let ing = resolver.resolvedIngredient(mi) else { return nil }
-                return (mi, costContribution(mi, ing))
-            }
-        return pairs.sorted { $0.cost > $1.cost }
-    }
-
-
-    private func costContribution(_ mi: MealIngredient, _ ing: Ingredient) -> Double {
-        let grams = ing.effectiveTotalGrams
-        guard grams > 0 else { return 0 }
-        let costPerGram = ing.totalCost / grams
-        let gramsConsumed = mi.amount * foodMgr.consumptionGrams(for: ing)
-        return costPerGram * gramsConsumed
     }
 
 

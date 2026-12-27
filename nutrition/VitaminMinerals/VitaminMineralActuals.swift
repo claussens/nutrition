@@ -167,10 +167,6 @@ func allContributorsFor(
 // The keypath and the stored-unit → RDA-unit conversion factor both
 // come from the descriptor (copper mg→mcg ×1000, vitamin D mcg→IU
 // ×40 — 1 mcg vitamin D = 40 IU — live in NutrientCatalog only).
-// Internal (not file-private) so MealIngredientDetail can reuse the
-// same mapping + unit conversions when showing per-ingredient
-// contributions; otherwise the detail page double-shows raw mg/mcg
-// for copper and raw mcg for vitamin D, breaking unit consistency.
 func nutrientValue(of ingredient: Ingredient, for type: VitaminMineralType) -> Double {
     guard let d = NutrientCatalog.byVMType[type] else { return 0 }
     return ingredient[keyPath: d.ingredient] * d.rdaFactor

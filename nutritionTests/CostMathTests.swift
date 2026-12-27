@@ -140,5 +140,18 @@ final class CostMathTests: XCTestCase {
         // Bread: (5/500) × 2×26 = 0.52; PB: (8/400) × 2×16 = 0.64;
         // Jelly + unknown variant: 0.
         XCTAssertEqual(compositeCost(mi, ingredientMgr, foodMgr), 0.52 + 0.64, accuracy: 0.000001)
+
+        // The breakdown lists the composite although its own amount is 0,
+        // drops an ordinary row at 0 and a placeholder, and sorts by cost.
+        let resolver = MealResolver(ingredientMgr: ingredientMgr, foodMgr: foodMgr,
+                                    profile: Fixtures.ketoProfile())
+        let rows = mealCostRows([
+            MealIngredient(name: "Bread", amount: 1),
+            MealIngredient(name: "Peanut Butter", amount: 0),
+            MealIngredient(name: "Meat", amount: 0, foodType: "meat"),
+            mi,
+        ], resolver)
+        XCTAssertEqual(rows.map { $0.mealIngredient.name }, ["PB&J", "Bread"])
+        XCTAssertEqual(rows.map { $0.cost }.reduce(0, +), 1.16 + 0.26, accuracy: 0.000001)
     }
 }

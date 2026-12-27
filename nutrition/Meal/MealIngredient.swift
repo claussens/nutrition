@@ -682,7 +682,7 @@ struct MealResolver {
     // unit); composites have no single ingredient — callers sum
     // their parts instead.
     func resolvedIngredient(_ mi: MealIngredient) -> Ingredient? {
-        if mi.isFoodTypeSlot { return nil }
+        if mi.isFoodTypeSlot || mi.isComposite { return nil }
         if let ing = ingredientMgr.getByName(name: currentName(mi)) {
             return ing
         }
@@ -705,4 +705,27 @@ func compositeCost(_ mi: MealIngredient, _ ingredientMgr: IngredientMgr, _ foodM
         total += costPerGram * (part.amount * foodMgr.consumptionGrams(for: ing))
     }
     return total
+}
+
+
+// Cost of one meal row: cost per gram × grams consumed, or the summed
+// parts of a composite. Placeholders and unpriced rows cost 0.
+func mealRowCost(_ mi: MealIngredient, _ resolver: MealResolver) -> Double {
+    if mi.isComposite {
+        return compositeCost(mi, resolver.ingredientMgr, resolver.foodMgr)
+    }
+    guard let ing = resolver.resolvedIngredient(mi) else { return 0 }
+    return ing.costPerGram * (mi.amount * resolver.foodMgr.consumptionGrams(for: ing))
+}
+
+
+// The rows of the cost breakdown, most expensive first. Rows at amount
+// 0 are left out, except composites: they keep their amounts on their
+// parts, and their own is 0 when added from the Prep page.
+func mealCostRows(_ mealIngredients: [MealIngredient],
+                  _ resolver: MealResolver) -> [(mealIngredient: MealIngredient, cost: Double)] {
+    mealIngredients
+      .filter { $0.isComposite || ($0.amount > 0 && resolver.resolvedIngredient($0) != nil) }
+      .map { ($0, mealRowCost($0, resolver)) }
+      .sorted { $0.1 > $1.1 }
 }

@@ -33,31 +33,10 @@ struct DailySummary: View {
     }
 
 
-    // Sum of cost contributions across the meal ingredients:
-    //   (ingredient.totalCost / ingredient.effectiveTotalGrams)
-    //     × (mealIngredient.amount × ingredient.consumptionGrams)
-    // Unpriced ingredients (effectiveTotalGrams == 0) contribute 0.
+    // Unpriced ingredients contribute 0.
     private func mealTotalCost() -> Double {
-        mealIngredientMgr.mealIngredients
-          .reduce(0) { running, mi in running + mealRowCost(mi) }
-    }
-
-
-    // Cost of a single meal row, using the exact same formula
-    // mealTotalCost() applied inline before; extracting it lets the
-    // Log Today snapshot capture per-row cost without duplicating
-    // the math. Behavior of mealTotalCost() is unchanged (it now
-    // sums this).
-    private func mealRowCost(_ mi: MealIngredient) -> Double {
-        // Category placeholders are not real foods — zero cost.
-        if mi.isFoodTypeSlot { return 0 }
-        if mi.isComposite {
-            return compositeCost(mi, ingredientMgr, foodMgr)
-        }
-        guard let ing = resolver.resolvedIngredient(mi),
-              ing.effectiveTotalGrams > 0 else { return 0 }
-        let costPerGram = ing.totalCost / ing.effectiveTotalGrams
-        return costPerGram * (mi.amount * foodMgr.consumptionGrams(for: ing))
+        let resolver = self.resolver
+        return mealIngredientMgr.mealIngredients.reduce(0) { $0 + mealRowCost($1, resolver) }
     }
 
 
@@ -89,8 +68,7 @@ struct DailySummary: View {
               // Row-aware resolution (selected member → profile pref
               // → Food default) so the snapshot records the variant
               // whose macros were actually counted.
-              let resolved = mi.isComposite
-                ? mi.name : resolver.currentName(mi)
+              let resolved = resolver.resolvedIngredient(mi)?.name ?? mi.name
               return DayLogEntry(
                   id: mi.id,
                   foodName: mi.name,
@@ -102,7 +80,7 @@ struct DailySummary: View {
                   fiber: mi.fiber,
                   netCarbs: mi.netcarbs,
                   protein: mi.protein,
-                  cost: mealRowCost(mi)
+                  cost: mealRowCost(mi, resolver)
               )
           }
 

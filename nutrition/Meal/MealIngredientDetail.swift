@@ -21,15 +21,14 @@ struct MealIngredientDetail: View {
     // engine (selected member → profile pref → Food default), so
     // the cost and V&M sections describe the same variant whose
     // macros are shown above them.
-    private func resolvedIngredient() -> Ingredient? {
+    private var resolver: MealResolver {
         MealResolver(ingredientMgr: ingredientMgr,
                      foodMgr: foodMgr,
                      profile: profileMgr.profile)
-          .resolvedIngredient(mealIngredient)
     }
 
     var body: some View {
-        let ingredient = resolvedIngredient()
+        let ingredient = resolver.resolvedIngredient(mealIngredient)
 
         List {
 
@@ -99,8 +98,8 @@ struct MealIngredientDetail: View {
 
 
             Section(header: Text("Vitamins & Minerals contributed")) {
-                if let ing = ingredient {
-                    let entries = vitaminMineralEntries(for: ing)
+                if ingredient != nil || mealIngredient.isComposite {
+                    let entries = vitaminMineralEntries()
                     if entries.isEmpty {
                         Text("None recorded.")
                           .font(.callout)
@@ -155,13 +154,11 @@ struct MealIngredientDetail: View {
 
 
     // Compute this single meal-ingredient's contribution to each
-    // vitamin/mineral.  Returns only entries with a non-zero
-    // contribution, in `vitaminMineralOrder`.
-    private func vitaminMineralEntries(for ingredient: Ingredient) -> [VMEntry] {
-        let servings = ingredient.servingSize > 0
-            ? (mealIngredient.amount * foodMgr.consumptionGrams(for: ingredient)) / ingredient.servingSize
-            : 0
-        if servings == 0 { return [] }
+    // vitamin/mineral (a composite's is the sum of its parts).  Returns
+    // only entries with a non-zero contribution, in `vitaminMineralOrder`.
+    private func vitaminMineralEntries() -> [VMEntry] {
+        let actuals = computeVitaminMineralActuals(mealIngredients: [mealIngredient],
+                                                   resolver: resolver)
 
         let age = profileMgr.profile.age
         let gender = profileMgr.profile.gender
@@ -169,12 +166,7 @@ struct MealIngredientDetail: View {
         var entries: [VMEntry] = []
 
         for type in vitaminMineralOrder {
-            // Use the shared mapping from VitaminMineralActuals so the
-            // unit conversions (copper mg→mcg ×1000, vitamin D mcg→IU
-            // ×40) are applied — otherwise the detail page reports raw
-            // ingredient values that don't match the unit label below.
-            let perServing = nutrientValue(of: ingredient, for: type)
-            let contribution = perServing * servings
+            let contribution = actuals[type] ?? 0
             if contribution <= 0 { continue }
 
             let vm = VitaminMineral(name: type, age: age, gender: gender)
