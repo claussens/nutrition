@@ -242,6 +242,9 @@ enum ConfigSync {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
+        // GitHub marks contents responses cacheable for 60 s, so URLCache would
+        // answer a refresh right after a push with the old shas ("Up to date").
+        request.cachePolicy = .reloadIgnoringLocalCacheData
 
         let data: Data
         let response: URLResponse

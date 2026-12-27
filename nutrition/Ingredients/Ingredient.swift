@@ -36,8 +36,9 @@ class IngredientMgr: ObservableObject {
 
 
     init() {
-        guard let data = ConfigStore.shared.data else { return }
-        load(from: data)
+        if let data = ConfigStore.shared.data { load(from: data) }
+        // Subscribe even when nothing loaded at launch, so the refresh that
+        // recovers from that fills the list.
         // @Published emits on willSet, so use the emitted value rather
         // than re-reading ConfigStore.shared.data (still the old set).
         configSubscription = ConfigStore.shared.$data
