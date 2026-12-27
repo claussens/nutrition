@@ -23,7 +23,7 @@ struct AdjustmentAdd: View {
                 // one are left out.
                 NameValue("Food", $name, options: addableFoodNames(), control: .picker)
                 if name.count > 0 {
-                    NameValue("Amount", $amount, foodMgr.consumptionUnit(for: name, ingredientMgr: ingredientMgr), edit: true)
+                    NameValue("Amount", $amount, foodMgr.consumptionUnit(for: name, ingredientMgr: ingredientMgr), precision: 2, edit: true)
                 }
             }
             //            if name.count > 0 {

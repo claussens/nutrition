@@ -50,6 +50,39 @@ final class PersistenceTests: XCTestCase {
         UserDefaults.standard.removeObject(forKey: "mealIngredient.\(pid)")
     }
 
+    func testDeletedCompositesStayDeletedAcrossReload() {
+        let pid = "zzztest-" + UUID().uuidString
+        defer {
+            UserDefaults.standard.removeObject(forKey: "foodComposite.\(pid)")
+            UserDefaults.standard.removeObject(forKey: "foodComposite.migrated.\(pid)")
+        }
+        let m = FoodCompositeMgr(profileId: pid)
+        XCTAssertFalse(m.composites.isEmpty, "a fresh profile gets the default composites")
+        m.composites.map { $0.name }.forEach(m.remove(name:))
+
+        XCTAssertTrue(FoodCompositeMgr(profileId: pid).composites.isEmpty)
+    }
+
+    func testMoveAndDeleteFollowTheVisibleRules() {
+        let env = SolverEnv(adjustments: [
+            Adjustment(name: "Hidden", amount: 1, active: false),
+            Adjustment(name: "A", amount: 1),
+            Adjustment(name: "B", amount: 1),
+            Adjustment(name: "C", amount: 1),
+        ])
+        let mgr = env.adjustmentMgr
+
+        // On screen: A, B, C. Drag C to the top, then delete the first row.
+        mgr.move(from: IndexSet(integer: 2), to: 0, includeInactive: false)
+        XCTAssertEqual(mgr.getNames(), ["Hidden", "C", "A", "B"])
+        mgr.deleteSet(indexSet: IndexSet(integer: 0), includeInactive: false)
+        XCTAssertEqual(mgr.getNames(), ["Hidden", "A", "B"])
+
+        // With inactive rules shown, positions are the stored ones.
+        mgr.move(from: IndexSet(integer: 0), to: 3, includeInactive: true)
+        XCTAssertEqual(mgr.getNames(), ["A", "B", "Hidden"])
+    }
+
     func testEveryThemeColorHasAColorset() {
         // ColorTheme names a colorset per property; a missing one renders
         // clear and only shows up on the phone.

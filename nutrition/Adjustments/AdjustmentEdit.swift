@@ -20,13 +20,13 @@ struct AdjustmentEdit: View {
         Form {
             Section {
                 NameValue("Ingredient", $adjustment.name)
-                NameValue("Amount", description: "Amount added per adjustment", $adjustment.amount, foodMgr.consumptionUnit(for: adjustment.name, ingredientMgr: ingredientMgr), edit: true)
+                NameValue("Amount", description: "Amount added per adjustment", $adjustment.amount, foodMgr.consumptionUnit(for: adjustment.name, ingredientMgr: ingredientMgr), precision: 2, edit: true)
                   .focused($focusedField, equals: .amount)
             }
             Section {
                 NameValue("Constraints", $adjustment.constraints, control: .toggle)
                 if adjustment.constraints {
-                    NameValue("Maximum", description: "Maximum auto-added to meal", $adjustment.maximum, foodMgr.consumptionUnit(for: adjustment.name, ingredientMgr: ingredientMgr), edit: true)
+                    NameValue("Maximum", description: "Maximum auto-added to meal", $adjustment.maximum, foodMgr.consumptionUnit(for: adjustment.name, ingredientMgr: ingredientMgr), precision: 2, edit: true)
                 }
             }
             Section {

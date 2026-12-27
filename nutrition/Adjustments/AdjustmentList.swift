@@ -70,12 +70,12 @@ struct AdjustmentList: View {
 
 
     func moveAction(from source: IndexSet, to destination: Int) {
-        adjustmentMgr.move(from: source, to: destination)
+        adjustmentMgr.move(from: source, to: destination, includeInactive: showInactive)
     }
 
 
     func deleteAction(indexSet: IndexSet) {
-        adjustmentMgr.deleteSet(indexSet: indexSet)
+        adjustmentMgr.deleteSet(indexSet: indexSet, includeInactive: showInactive)
     }
 }
 

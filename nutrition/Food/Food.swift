@@ -248,18 +248,16 @@ class FoodCompositeMgr: ObservableObject {
     // active profile swaps the composite library. On first load for a
     // given profile, we attempt a one-shot migration from the legacy
     // unkeyed "foodComposite" store (gated by a per-profile flag), then
-    // seed defaults if still empty. Use reload(forProfileId:) to swap
+    // seed defaults if nothing was ever saved. Use reload(forProfileId:) to swap
     // the active profile at runtime.
     init(profileId: String) {
         self.profileId = profileId
-        deserialize()
-        if composites.isEmpty { seed() }
+        loadOrSeed()
     }
 
     func reload(forProfileId newId: String) {
         self.profileId = newId
-        deserialize()
-        if composites.isEmpty { seed() }
+        loadOrSeed()
     }
 
     func getByName(name: String) -> FoodComposite? {
@@ -322,7 +320,9 @@ class FoodCompositeMgr: ObservableObject {
         store.save(composites)
     }
 
-    func deserialize() {
+    // A saved EMPTY library stays empty: the user deleted every
+    // composite on purpose. Only a missing (or corrupt) one is seeded.
+    private func loadOrSeed() {
         if let saved = store.load() {
             self.composites = saved
             return
@@ -330,8 +330,7 @@ class FoodCompositeMgr: ObservableObject {
         // One-shot migration from the legacy unkeyed "foodComposite"
         // store. Only the FIRST profile to load post-refactor consumes
         // it (gated by the global "foodComposite.legacyConsumed" flag);
-        // later profiles fall through to seed() defaults via the
-        // caller's "if composites.isEmpty { seed() }" path.
+        // later profiles fall through to seed().
         let migratedFlagKey = "foodComposite.migrated.\(profileId)"
         let legacyConsumedKey = "foodComposite.legacyConsumed"
         if !UserDefaults.standard.bool(forKey: migratedFlagKey) {
@@ -340,10 +339,9 @@ class FoodCompositeMgr: ObservableObject {
                let legacy = UserDefaultsStore<[FoodComposite]>(key: "foodComposite").load() {
                 self.composites = legacy
                 UserDefaults.standard.set(true, forKey: legacyConsumedKey)
-                store.save(legacy)
                 return
             }
         }
-        self.composites = []
+        seed()
     }
 }

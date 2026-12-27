@@ -157,13 +157,21 @@ class AdjustmentMgr: ObservableObject {
     }
 
 
-    func move(from: IndexSet, to: Int) {
-        adjustments.move(fromOffsets: from, toOffset: to)
+    // `from`/`to` are positions in getAll(includeInactive:), the list on
+    // screen. Hidden inactive rules keep their places; the visible ones
+    // are reordered around them.
+    func move(from: IndexSet, to: Int, includeInactive: Bool) {
+        var shown = getAll(includeInactive: includeInactive)
+        shown.move(fromOffsets: from, toOffset: to)
+        var next = shown.makeIterator()
+        adjustments = adjustments.map { includeInactive || $0.active ? next.next()! : $0 }
     }
 
 
-    func deleteSet(indexSet: IndexSet) {
-        adjustments.remove(atOffsets: indexSet)
+    func deleteSet(indexSet: IndexSet, includeInactive: Bool) {
+        let shown = getAll(includeInactive: includeInactive)
+        let ids = Set(indexSet.map { shown[$0].id })
+        adjustments.removeAll { ids.contains($0.id) }
     }
 
 
