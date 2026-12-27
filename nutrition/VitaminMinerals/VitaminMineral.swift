@@ -52,7 +52,7 @@ struct VitaminMineral: Codable, Identifiable {
         // 14–18 band, not fall through to the next one a year early.
         // The infant rows (max-age 0.5 and 1) are sub-year bands, so
         // they compare the fractional age instead.
-        for row in thresholds where (row.maxAge < 1 ? age : floor(age)) <= row.maxAge {
+        for row in thresholds where (row.maxAge <= 1 ? age : floor(age)) <= row.maxAge {
             return gender == Gender.male ? row.male : row.female
         }
         return 0

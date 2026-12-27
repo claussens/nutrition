@@ -64,6 +64,8 @@ final class VitaminMineralRDATests: XCTestCase {
         XCTAssertEqual(calcium(age: 0.25).min(), 200)
         XCTAssertEqual(calcium(age: 0.75).min(), 260)
         XCTAssertEqual(calcium(age: 0.75).max(), 1500)
+        // Eighteen months is in the 1–3 band, not the infant one.
+        XCTAssertEqual(calcium(age: 1.5).min(), 700)
     }
 
     func testUnitMapping() {
